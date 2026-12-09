@@ -62,9 +62,30 @@ python scripts/desktop_app.py
 .venv/Scripts/python.exe -m PyInstaller scripts/uibinder.spec --noconfirm --workpath build/pyinstaller
 
 # tests
-.venv/Scripts/python.exe -m pytest tests            # backend (74 tests)
-npm test                                             # frontend (vitest, 6 tests)
+.venv/Scripts/python.exe -m pytest tests            # backend (91 tests)
+npm test                                             # frontend (vitest)
 ```
+
+### Prerrequisitos de las pruebas
+
+Las pruebas del analizador JS/TS usan AST real con Babel, así que necesitan las
+dependencias de Node instaladas una vez:
+
+```bash
+npm install          # workspaces: apps/desktop + packages/project-analyzer
+```
+
+Si faltan, esas pruebas se **omiten** con un mensaje explícito y el backend cae
+al fallback regex (que es el comportamiento previsto en producción).
+
+El OCR es un extra opcional (RapidOCR sobre onnxruntime, ~150 MB, sin red):
+
+```bash
+pip install -r requirements-ocr.txt
+```
+
+Sin ese extra la API responde que el motor no está disponible en lugar de
+inventar texto; con él se ejecutan las 5 pruebas de `tests/test_ocr.py`.
 
 ## Flujo básico (Quick Start)
 
