@@ -1,0 +1,75 @@
+# UI BINDER CI — backend + analyzer + optional OCR.
+#
+# The repository had no workflow at all, so the suite only ever ran on the
+# author's machine. On Linux that machine-independent run exposed seven real
+# failures (Windows-only font path, undeclared OCR engine, missing Node AST
+# dependencies) that this pipeline now guards against.
+#
+# Jobs:
+#   backend  — pytest on Windows and Linux, with the Node AST bridge installed.
+#   ocr      — the optional OCR suite, on Linux, with the heavy engine present.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: backend (${{ matrix.os }}, py${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install Node workspaces (Babel AST bridge + desktop app)
+        run: npm install --no-audit --no-fund
+
+      - name: Backend suite (OCR tests skip without the optional engine)
+        run: python -m pytest -q --tb=short
+
+  ocr:
+    name: ocr (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python dependencies plus the OCR engine
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-ocr.txt
+
+      - name: OCR suite
+        run: python -m pytest -q --tb=short tests/test_ocr.py
