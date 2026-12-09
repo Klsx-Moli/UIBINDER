@@ -4,10 +4,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from backend.analyzer.capability_builder import build_capabilities
-from backend.analyzer.node_bridge import analyze_js_files, node_available
+from backend.analyzer.node_bridge import analyze_js_files
 from backend.analyzer.project_scanner import scan_project
 from backend.analyzer.python_analyzer import analyze_python_file
-from tests.conftest import read_json
+from tests.conftest import node_ast_required, read_json
 
 
 def test_python_analyzer_finds_routes_and_functions(sample_app_dir):
@@ -32,9 +32,7 @@ def test_python_analyzer_models(sample_app_dir):
 
 
 def test_node_bridge_real_ast(sample_app_dir):
-    if not node_available():
-        import pytest
-        pytest.skip("node not available in this environment")
+    node_ast_required()
     src = sample_app_dir / "frontend" / "src"
     files = [src / "App.tsx", src / "components" / "GenerateButton.tsx",
              src / "components" / "IdeaInput.tsx", src / "components" / "ResultPanel.tsx"]
@@ -87,6 +85,7 @@ def test_scan_project_shape(sample_app_dir):
 
 
 def test_capability_graph_end_to_end(sample_app_dir):
+    node_ast_required()
     scan = scan_project(sample_app_dir)
     graph = build_capabilities(scan)
     names = {n.name for n in graph.nodes}

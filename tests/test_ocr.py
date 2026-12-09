@@ -2,20 +2,22 @@
 from __future__ import annotations
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 from backend.vision import ocr
+from tests.conftest import ocr_required, synthetic_font
 
 
 def make_text_image() -> Image.Image:
     img = Image.new("RGB", (640, 180), "#101216")
     d = ImageDraw.Draw(img)
-    font = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 44)
+    font = synthetic_font(44)
     d.text((40, 60), "GENERAR INFORME", font=font, fill="#ffffff")
     return img
 
 
 def test_ocr_available_and_reads():
+    ocr_required()
     ok, detail = ocr.ocr_available()
     assert ok, f"OCR debe estar disponible: {detail}"
     lines = ocr.read_lines(make_text_image())
@@ -31,6 +33,7 @@ def test_ocr_available_and_reads():
 
 
 def test_ocr_bbox_crop_restricts_results():
+    ocr_required()
     img = make_text_image()
     full = ocr.read_lines(img)
     assert full
@@ -40,6 +43,7 @@ def test_ocr_bbox_crop_restricts_results():
 
 
 def test_erase_regions_leaves_clean_background():
+    ocr_required()
     img = make_text_image()
     line = ocr.read_lines(img)[0]
     cleaned = ocr.erase_regions(img, [line["bbox"]])
@@ -55,12 +59,14 @@ def test_erase_regions_leaves_clean_background():
 
 
 def test_erase_noop_without_boxes():
+    ocr_required()
     img = make_text_image()
     out = ocr.erase_regions(img, [])
     assert np.array_equal(np.asarray(out), np.asarray(img))
 
 
 def test_api_ocr_endpoints(client, golden_png, sample_app_dir):
+    ocr_required()
     ws = client.post("/api/workspaces", json={"name": "ocr"}).json()
     with open(golden_png, "rb") as fh:
         client.post(f"/api/workspaces/{ws['id']}/images",
