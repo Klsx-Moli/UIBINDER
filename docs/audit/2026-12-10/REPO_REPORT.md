@@ -28,3 +28,11 @@ pytest                               -> 91 passed
 ## Resumen ejecutivo
 
 El repositorio no tenía CI y su suite fallaba en 7 casos en una máquina limpia. Las tres causas eran de portabilidad (ruta de fuente de Windows, extra OCR no declarado, puente Node no documentado), no de lógica de producto. Ahora la suite pasa completa en Linux y existe pipeline en Ubuntu y Windows. Riesgo GREEN: pruebas, documentación y un fichero de dependencias opcionales. Siguiente acción: revisar el PR #1 y añadir el typecheck del frontend a CI, que hoy no se ejecuta.
+
+## Verificación en CI de esta rama
+
+| Workflow | Run | Resultado |
+|---|---|---|
+| CI | `48436727324` | **success** |
+
+Medido el 2026-12-10 sobre `agent/Klsx-Moli/UIBINDER/20261210/fase0-baseline`. No es una promesa: es el resultado del pipeline del repositorio sobre estos commits.
