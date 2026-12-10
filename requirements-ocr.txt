@@ -1,0 +1,6 @@
+# Optional OCR engine (F3): local RapidOCR on onnxruntime, no network calls.
+# The API and the OCR module degrade explicitly when this extra is missing:
+# /api/ocr reports the engine as unavailable instead of pretending to read text.
+# Install with:  pip install -r requirements-ocr.txt
+rapidocr-onnxruntime>=1.3.24
+onnxruntime>=1.17

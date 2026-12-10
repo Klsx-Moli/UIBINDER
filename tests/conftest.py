@@ -58,3 +58,66 @@ def repo_root() -> Path:
 def read_json(path: Path):
     import json
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+# ── synthetic text rendering (portable) ───────────────────────────────────────
+# Tests that need legible text used to hard-code C:/Windows/Fonts/arialbd.ttf,
+# which made the OCR suite Windows-only. Resolve a bold face from the usual
+# locations of each platform instead, and fall back to Pillow's scalable
+# default font when no system face is found.
+_FONT_CANDIDATES = (
+    "C:/Windows/Fonts/arialbd.ttf",
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+)
+
+
+def synthetic_font(size: int):
+    """Return a bold font usable by ImageDraw on Windows, macOS and Linux."""
+    from PIL import ImageFont
+
+    for candidate in _FONT_CANDIDATES:
+        try:
+            return ImageFont.truetype(candidate, size)
+        except OSError:
+            continue
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:  # Pillow < 10.1 has no scalable default
+        return ImageFont.load_default()
+
+
+def ocr_required():
+    """Skip the test when the optional OCR engine is not installed."""
+    from backend.vision import ocr
+
+    ok, detail = ocr.ocr_available()
+    if not ok:
+        pytest.skip(
+            f"OCR engine unavailable ({detail}); install requirements-ocr.txt to run "
+            "the OCR suite"
+        )
+
+
+def node_ast_required():
+    """Skip when the Node AST bridge cannot run (node missing or babel absent).
+
+    The backend degrades to a regex fallback in that case, which is correct at
+    runtime but cannot satisfy assertions about real AST output.
+    """
+    import subprocess
+
+    try:
+        probe = subprocess.run(
+            ["node", "-e", "require.resolve('@babel/parser')"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        pytest.skip(f"node unavailable ({exc.__class__.__name__}); run `npm install`")
+    if probe.returncode != 0:
+        pytest.skip("Node AST bridge deps missing; run `npm install` at the repo root")
